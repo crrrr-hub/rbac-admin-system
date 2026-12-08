@@ -52,7 +52,7 @@ pip install -r requirements.txt
 ### 2. 初始化数据库
 
 数据库默认连接配置（如需修改见 `app/core/config.py`）：
-`127.0.0.1:3306`，用户 `root`，密码 `123456`，库名 `hongxinrbac`
+`127.0.0.1:3306`，用户 `root`，密码 `123456`，库名 `rbac_system`
 
 ```bash
 # 方式一：脚本一键初始化（推荐）

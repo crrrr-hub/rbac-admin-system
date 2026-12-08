@@ -21,7 +21,7 @@ import requests
 
 BASE = "http://127.0.0.1:8000"
 CAPTCHA = "TEST"
-DB = dict(host="127.0.0.1", user="root", password="123456", database="hongxinrbac", charset="utf8mb4", autocommit=True)
+DB = dict(host="127.0.0.1", user="root", password="123456", database="rbac_system", charset="utf8mb4", autocommit=True)
 
 PASS, FAIL = [], []
 

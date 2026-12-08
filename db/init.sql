@@ -10,8 +10,8 @@
  *   mysql -uroot -p123456 < db/init.sql
  *   或  python scripts/init_db.py
  */
-CREATE DATABASE IF NOT EXISTS `hongxinrbac` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE `hongxinrbac`;
+CREATE DATABASE IF NOT EXISTS `rbac_system` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `rbac_system`;
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;

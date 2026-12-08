@@ -19,7 +19,7 @@ SQL_FILE = BASE_DIR / "db" / "init.sql"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="初始化 hongxinrbac 数据库")
+    parser = argparse.ArgumentParser(description="初始化 rbac_system 数据库")
     parser.add_argument("--host", default="127.0.0.1", help="MySQL 主机")
     parser.add_argument("--port", type=int, default=3306, help="MySQL 端口")
     parser.add_argument("--user", default="root", help="MySQL 用户")
@@ -54,7 +54,7 @@ def main() -> None:
                     raise
         cursor.close()
         conn.close()
-        print("数据库初始化成功：hongxinrbac")
+        print("数据库初始化成功：rbac_system")
         print("预置账号：admin / 123456（超级管理员）")
         print("         zhangsan / 123456（软件部门）")
         print("         lisi / 123456（销售部门）")

@@ -5,7 +5,7 @@
  Source Server Type    : MySQL
  Source Server Version : 80406
  Source Host           : 127.0.0.1:3306
- Source Schema         : hongxinrbac
+ Source Schema         : rbac_system
 
  Target Server Type    : MySQL
  Target Server Version : 80406

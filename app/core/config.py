@@ -10,7 +10,7 @@ class Settings:
     DB_PORT = 3306
     DB_USER = "root"
     DB_PASSWORD = "123456"
-    DB_NAME = "hongxinrbac"
+    DB_NAME = "rbac_system"
 
     @property
     def DATABASE_URL(self) -> str:
@@ -22,7 +22,7 @@ class Settings:
 
     # ---------- 会话 ----------
     # 生产环境务必修改为随机长字符串
-    SECRET_KEY = "rbac-hongxin-secret-key-2026-please-change-in-production"
+    SECRET_KEY = "rbac-dev-secret-key-2026-please-change-in-production"
     SESSION_MAX_AGE = 7200  # 登录态有效期：2 小时
 
     # ---------- 验证码 ----------
