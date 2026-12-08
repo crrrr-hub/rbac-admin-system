@@ -1,0 +1,185 @@
+{% extends "layout/base.html" %}
+
+{% block title %}{{ '编辑轮播图' if is_edit else '增加轮播图' }} - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}轮播图管理 / {{ '编辑轮播图' if is_edit else '增加轮播图' }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">{{ '编辑轮播图' if is_edit else '增加轮播图' }}</div>
+      <div class="page-desc">带 <span class="text-danger">*</span> 为必填项</div>
+    </div>
+    <a href="/focus" class="btn btn-default">返回列表</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      {% if error %}
+      <div class="alert alert-danger" style="display:flex;">
+        <span data-icon="alert"></span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form id="focusForm" method="post" action="{{ '/focus/doEdit' if is_edit else '/focus/doAdd' }}" novalidate>
+        {% if is_edit %}
+        <input type="hidden" name="id" value="{{ edit_id }}">
+        {% endif %}
+
+        <div class="form-grid">
+          <!-- 标题 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>轮播图标题</label>
+            <input type="text" class="form-control" name="title"
+                   value="{{ form.title if form else '' }}"
+                   placeholder="请输入轮播图标题" maxlength="255"
+                   data-rule="required" data-error="请输入轮播图标题">
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 轮播类型 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>轮播类型</label>
+            <select class="form-control" name="focus_type">
+              {% for t, name in focus_types.items() %}
+              <option value="{{ t }}" {{ 'selected' if form and form.focus_type == t }}>{{ name }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-help">PC 端轮播与移动端轮播可分别配置</div>
+          </div>
+
+          <!-- 图片上传 -->
+          <div class="form-item form-item-full">
+            <label class="form-label">轮播图片</label>
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <div>
+                {% if (is_super or 'focus/upload' in (perms or [])) %}
+                <input type="file" id="focusImgFile" accept="image/jpeg,image/png,image/gif,image/webp"
+                       style="display:none;">
+                <button type="button" class="btn btn-default" data-icon="upload" id="btnUpload">上传图片</button>
+                <div class="form-help">支持 jpg/png/gif/webp，不超过 2MB</div>
+                {% else %}
+                <div class="form-help">当前账号无图片上传权限，可直接填写图片地址</div>
+                {% endif %}
+              </div>
+              <div>
+                <img id="focusImgPreview"
+                     src="{{ form.focus_img if form and form.focus_img else '' }}"
+                     alt="预览"
+                     style="width:200px;height:112px;object-fit:cover;border-radius:6px;border:1px dashed #ccc;display:{{ 'block' if form and form.focus_img else 'none' }};">
+              </div>
+            </div>
+            <input type="hidden" name="focus_img" id="focusImg" value="{{ form.focus_img if form else '' }}">
+            <div class="form-item" style="margin-top:10px;">
+              <input type="text" class="form-control" id="focusImgUrl" value="{{ form.focus_img if form and form.focus_img else '' }}"
+                     placeholder="或直接填写图片地址（如 /static/upload/focus/20240101/xxx.jpg）" maxlength="255">
+              <div class="form-help">上传后自动填入；也可手动输入图片 URL</div>
+            </div>
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 链接 -->
+          <div class="form-item">
+            <label class="form-label">跳转链接</label>
+            <input type="text" class="form-control" name="link"
+                   value="{{ form.link if form else '' }}"
+                   placeholder="选填，如 https://example.com 或 /" maxlength="255">
+            <div class="form-help">点击轮播图跳转的目标地址</div>
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 排序 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>排序</label>
+            <input type="number" class="form-control" name="sort"
+                   value="{{ form.sort if form and form.sort is not none else 100 }}" min="0"
+                   data-rule="required" data-error="请输入排序值">
+            <div class="form-help">数字越小越靠前</div>
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 状态 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>状态</label>
+            <select class="form-control" name="status">
+              <option value="1" {{ 'selected' if form and form.status == 1 }}>启用</option>
+              <option value="0" {{ 'selected' if form and form.status == 0 }}>禁用</option>
+            </select>
+            <div class="form-help">禁用后首页将不展示该轮播图</div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn btn-default" onclick="location.href='/focus'">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var form = document.getElementById('focusForm');
+    var imgInput = document.getElementById('focusImg');
+    var imgUrl = document.getElementById('focusImgUrl');
+    var preview = document.getElementById('focusImgPreview');
+    var btnUpload = document.getElementById('btnUpload');
+    var fileInput = document.getElementById('focusImgFile');
+
+    function updatePreview(url) {
+      if (url) {
+        preview.src = url;
+        preview.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
+      }
+    }
+
+    // URL 手动输入时同步隐藏域并预览
+    imgUrl.addEventListener('input', function () {
+      imgInput.value = this.value.trim();
+      updatePreview(this.value.trim());
+    });
+
+    // 点击按钮触发文件选择
+    if (btnUpload && fileInput) {
+      btnUpload.addEventListener('click', function () {
+        fileInput.click();
+      });
+      fileInput.addEventListener('change', function () {
+        if (!this.files || !this.files.length) return;
+        var formData = new FormData();
+        formData.append('file', this.files[0]);
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/focus/upload');
+        xhr.onload = function () {
+          var res = {};
+          try { res = JSON.parse(xhr.responseText); } catch (e) {}
+          if (res.code === 0) {
+            imgInput.value = res.url;
+            imgUrl.value = res.url;
+            updatePreview(res.url);
+            AdminUI.toast('图片上传成功', 'success');
+          } else {
+            AdminUI.toast(res.msg || '上传失败', 'error');
+          }
+          fileInput.value = '';
+        };
+        xhr.onerror = function () {
+          AdminUI.toast('上传失败，请重试', 'error');
+          fileInput.value = '';
+        };
+        xhr.send(formData);
+      });
+    }
+
+    // 表单提交校验
+    form.addEventListener('submit', function (e) {
+      AdminUI.bindClearError(form);
+      if (!AdminUI.validateForm(form)) e.preventDefault();
+    });
+  })();
+</script>
+{% endblock %}

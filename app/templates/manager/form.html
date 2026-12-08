@@ -1,0 +1,112 @@
+{% extends "layout/base.html" %}
+
+{% block title %}{{ '编辑管理员' if is_edit else '增加管理员' }} - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}管理员管理 / {{ '编辑管理员' if is_edit else '增加管理员' }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">{{ '编辑管理员' if is_edit else '增加管理员' }}</div>
+      <div class="page-desc">带 <span class="text-danger">*</span> 为必填项</div>
+    </div>
+    <a href="/manager" class="btn btn-default">返回列表</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      {% if error %}
+      <div class="alert alert-danger" style="display:flex;">
+        <span data-icon="alert"></span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form id="managerForm" method="post" action="{{ '/manager/doEdit' if is_edit else '/manager/doAdd' }}" novalidate>
+        {% if is_edit %}
+        <input type="hidden" name="id" value="{{ edit_id }}">
+        {% endif %}
+
+        <div class="form-grid">
+          <!-- 用户名 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>用户名</label>
+            <input type="text" class="form-control" name="username"
+                   value="{{ form.username if form else '' }}"
+                   placeholder="请输入用户名（唯一）" maxlength="255"
+                   {{ 'disabled' if is_edit }}
+                   data-rule="required" data-error="请输入用户名">
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 密码 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required" id="pwdRequired">{{ '*' if not is_edit }}</span>密码</label>
+            <input type="password" class="form-control" name="password"
+                   placeholder="{{ '留空则不修改密码' if is_edit else '请输入密码（至少 6 位）' }}"
+                   {% if not is_edit %}data-rule="required|minLength:6" data-error="请输入密码" data-error-minLength="密码长度不能少于 6 位"{% endif %}>
+            <div class="form-help">{{ '编辑时留空则不修改原密码' if is_edit else '添加时必填' }}</div>
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 手机号 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>手机号</label>
+            <input type="text" class="form-control" name="mobile"
+                   value="{{ form.mobile if form else '' }}"
+                   placeholder="请输入 11 位手机号" maxlength="11"
+                   data-rule="required|mobile" data-error="请输入手机号" data-error-mobile="手机号格式不正确">
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 邮箱 -->
+          <div class="form-item">
+            <label class="form-label">邮箱</label>
+            <input type="text" class="form-control" name="email"
+                   value="{{ form.email if form else '' }}"
+                   placeholder="选填" maxlength="255" data-rule="email" data-error-email="邮箱格式不正确">
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 角色 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>所属角色</label>
+            <select class="form-control" name="role_id" data-rule="required" data-error="请选择角色">
+              <option value="">请选择角色</option>
+              {% for r in roles %}
+              <option value="{{ r.id }}" {{ 'selected' if form and form.role_id == r.id }}>{{ r.title }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 状态 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>状态</label>
+            <select class="form-control" name="status">
+              <option value="1" {{ 'selected' if form and form.status == 1 }}>启用</option>
+              <option value="0" {{ 'selected' if form and form.status == 0 }}>禁用</option>
+            </select>
+            <div class="form-help">禁用后该账号将无法登录后台</div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn btn-default" onclick="location.href='/manager'">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var form = document.getElementById('managerForm');
+    form.addEventListener('submit', function (e) {
+      AdminUI.bindClearError(form);
+      if (!AdminUI.validateForm(form)) e.preventDefault();
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}RBAC 权限管理系统{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+  <!-- ==================== 上-左-右 主布局（FR-002） ==================== -->
+  <div class="layout">
+
+    <!-- ===== 左侧动态菜单 ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <span class="logo-icon" data-icon="shield"></span>
+        <span class="logo-text">RBAC 管理系统</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li class="menu-item">
+          <a href="/" class="menu-link {{ 'active' if current_path == '/' else '' }}" data-page="/">
+            <span class="menu-icon" data-icon="dashboard"></span>
+            <span class="menu-text">仪表盘</span>
+          </a>
+        </li>
+
+        {% for module in menu %}
+        <li class="menu-group {{ 'open' if module.id == active_module_id else '' }}">
+          <div class="menu-group-title">
+            <span class="menu-icon" data-icon="{{ module.icon }}"></span>
+            <span class="menu-text">{{ module.name }}</span>
+            <span class="menu-arrow" data-icon="arrow"></span>
+          </div>
+          <ul class="menu-sub">
+            {% for item in module.children %}
+            <li>
+              <a href="/{{ item.url }}" class="menu-sub-link {{ 'active' if current_path == '/' + item.url else '' }}"
+                 data-page="/{{ item.url }}">{{ item.name }}</a>
+            </li>
+            {% endfor %}
+          </ul>
+        </li>
+        {% endfor %}
+
+        {% if not menu %}
+        <li class="menu-item">
+          <a href="javascript:;" class="menu-link">
+            <span class="menu-text">无可用菜单</span>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </aside>
+
+    <!-- ===== 主区域（顶部栏 + 内容区） ===== -->
+    <div class="main">
+
+      <!-- 顶部工具栏 -->
+      <header class="header">
+        <div class="header-left">
+          <button class="icon-btn" id="toggleSidebar" data-icon="menu" title="折叠/展开菜单"></button>
+          <nav class="breadcrumb">
+            <a href="/"><span data-icon="home"></span> 首页</a>
+            <span class="sep">/</span>
+            <span class="current">{% block breadcrumb %}后台首页{% endblock %}</span>
+          </nav>
+        </div>
+        <div class="header-right">
+          <div class="user-box" id="userBox">
+            <span class="user-avatar">{{ user.username[:1] | upper }}</span>
+            <span class="user-name">{{ user.username }}</span>
+            <span class="user-arrow" data-icon="arrow"></span>
+            <ul class="user-dropdown">
+              <li><a href="/logout"><span data-icon="logout"></span>退出登录</a></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <!-- 内容区 -->
+      <main class="content">
+        <div class="content-inner">
+          {% if msg %}
+          <div class="alert alert-info">
+            <span data-icon="info"></span>
+            <span>{{ msg }}</span>
+          </div>
+          {% endif %}
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/js/common.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

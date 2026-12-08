@@ -1,0 +1,155 @@
+{% extends "layout/base.html" %}
+
+{% block title %}权限列表 - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}权限管理 / 权限列表{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">权限列表</div>
+      <div class="page-desc">以「模块 → 菜单 → 操作」三级树形结构管理权限点（access 表）</div>
+    </div>
+    {% if is_super or 'access/add' in (perms or []) %}
+    <a href="/access/add" class="btn btn-primary" data-icon="plus">增加权限</a>
+    {% endif %}
+  </div>
+
+  <!-- 树形表格（AC-034） -->
+  <div class="card">
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>权限名称</th>
+              <th>类型</th>
+              <th>URL</th>
+              <th>所属模块</th>
+              <th>排序</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in tree %}
+            <!-- 模块（一级） -->
+            <tr>
+              <td>
+                <div class="tree-cell">
+                  <span class="tree-switch open" onclick="toggleRow(this)"></span>
+                  <span class="tree-indent"></span>
+                  <b>{{ m.module_name }}</b>
+                </div>
+              </td>
+              <td><span class="type-tag type-module">模块</span></td>
+              <td>-</td>
+              <td>顶级</td>
+              <td>{{ m.sort }}</td>
+              <td>{% if m.status == 1 %}<span class="badge badge-success">启用</span>{% else %}<span class="badge badge-danger">禁用</span>{% endif %}</td>
+              <td>
+                <div class="cell-operate">
+                  {% if is_super or 'access/edit' in (perms or []) %}
+                  <a href="/access/edit?id={{ m.id }}" class="btn btn-sm btn-op-edit" data-icon="edit">编辑</a>
+                  {% endif %}
+                  {% if is_super or 'access/delete' in (perms or []) %}
+                  <a href="javascript:;" class="btn btn-sm btn-op-danger" data-icon="trash" onclick="doDelete('{{ m.id }}', '{{ m.module_name }}')">删除</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% for menu in m.children %}
+            <!-- 菜单/操作（二级） -->
+            <tr class="child-row">
+              <td>
+                <div class="tree-cell">
+                  <span class="tree-switch {{ 'open' if menu.children else 'leaf' }}" onclick="toggleRow(this)"></span>
+                  <span class="tree-indent level-1"></span>
+                  {{ menu.action_name }}
+                </div>
+              </td>
+              <td>{% if menu.type == 2 %}<span class="type-tag type-menu">菜单</span>{% else %}<span class="type-tag type-action">操作</span>{% endif %}</td>
+              <td>{% if menu.url %}/{{ menu.url }}{% else %}-{% endif %}</td>
+              <td>{{ m.module_name }}</td>
+              <td>{{ menu.sort }}</td>
+              <td>{% if menu.status == 1 %}<span class="badge badge-success">启用</span>{% else %}<span class="badge badge-danger">禁用</span>{% endif %}</td>
+              <td>
+                <div class="cell-operate">
+                  {% if is_super or 'access/edit' in (perms or []) %}
+                  <a href="/access/edit?id={{ menu.id }}" class="btn btn-sm btn-op-edit" data-icon="edit">编辑</a>
+                  {% endif %}
+                  {% if is_super or 'access/delete' in (perms or []) %}
+                  <a href="javascript:;" class="btn btn-sm btn-op-danger" data-icon="trash" onclick="doDelete('{{ menu.id }}', '{{ menu.action_name }}')">删除</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% for act in menu.children %}
+            <!-- 操作（三级） -->
+            <tr class="child-row">
+              <td>
+                <div class="tree-cell">
+                  <span class="tree-switch leaf"></span>
+                  <span class="tree-indent level-2"></span>
+                  {{ act.action_name }}
+                </div>
+              </td>
+              <td><span class="type-tag type-action">操作</span></td>
+              <td>{% if act.url %}/{{ act.url }}{% else %}-{% endif %}</td>
+              <td>{{ m.module_name }} / {{ menu.action_name }}</td>
+              <td>{{ act.sort }}</td>
+              <td>{% if act.status == 1 %}<span class="badge badge-success">启用</span>{% else %}<span class="badge badge-danger">禁用</span>{% endif %}</td>
+              <td>
+                <div class="cell-operate">
+                  {% if is_super or 'access/edit' in (perms or []) %}
+                  <a href="/access/edit?id={{ act.id }}" class="btn btn-sm btn-op-edit" data-icon="edit">编辑</a>
+                  {% endif %}
+                  {% if is_super or 'access/delete' in (perms or []) %}
+                  <a href="javascript:;" class="btn btn-sm btn-op-danger" data-icon="trash" onclick="doDelete('{{ act.id }}', '{{ act.action_name }}')">删除</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+            {% endfor %}
+            {% if not tree %}
+            <tr><td colspan="7" class="table-empty">暂无权限数据</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 树形表格展开/收起
+  function toggleRow(sw) {
+    var tr = sw.closest('tr');
+    var next = tr.nextElementSibling;
+    if (!next) return;
+    sw.classList.toggle('open');
+    var hidden = sw.classList.contains('open') ? false : true;
+    var depth = 0;
+    while (next && next.classList.contains('child-row')) {
+      if (hidden) {
+        next.style.display = 'none';
+      } else {
+        next.style.display = '';
+      }
+      // 简单深度控制：仅控制直接子级（三级行跟随二级行）
+      next = next.nextElementSibling;
+    }
+  }
+  function doDelete(id, name) {
+    AdminUI.confirm('确定删除权限 <b>' + name + '</b> 吗？若其下存在子级权限将无法删除。', {
+      title: '删除确认',
+      icon: 'danger',
+      okText: '确认删除',
+      okClass: 'btn-danger',
+      onOk: function () { location.href = '/access/delete?id=' + id; }
+    });
+  }
+</script>
+{% endblock %}

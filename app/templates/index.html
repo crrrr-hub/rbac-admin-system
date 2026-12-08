@@ -1,0 +1,84 @@
+{% extends "layout/base.html" %}
+
+{% block title %}后台首页 - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}仪表盘{% endblock %}
+
+{% block content %}
+  <!-- 欢迎横幅 -->
+  <div class="card mb-16">
+    <div class="card-body flex-between">
+      <div>
+        <div class="page-title">你好，{{ user.username }}{% if is_super %}（超级管理员）{% endif %}</div>
+        <div class="page-desc">欢迎使用 RBAC 权限管理系统，祝您工作愉快！</div>
+      </div>
+      {% if is_super or 'manager/add' in (perms or []) %}
+      <a href="/manager/add" class="btn btn-primary" data-icon="plus">快速添加管理员</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="stat-grid mb-16">
+    <div class="stat-card">
+      <div class="stat-icon blue" data-icon="user"></div>
+      <div class="stat-info">
+        <div class="stat-num">{{ stats.manager }}</div>
+        <div class="stat-label">管理员总数</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green" data-icon="role"></div>
+      <div class="stat-info">
+        <div class="stat-num">{{ stats.role }}</div>
+        <div class="stat-label">角色总数</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon orange" data-icon="lock"></div>
+      <div class="stat-info">
+        <div class="stat-num">{{ stats.access }}</div>
+        <div class="stat-label">权限点总数</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red" data-icon="image"></div>
+      <div class="stat-info">
+        <div class="stat-num">{{ stats.focus }}</div>
+        <div class="stat-label">轮播图数量</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快捷入口 -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">功能快捷入口</span></div>
+    <div class="card-body">
+      <div class="quick-grid">
+        {% if is_super or 'manager' in (perms or []) %}
+        <a href="/manager" class="quick-item">
+          <span class="quick-icon soft-blue" data-icon="user"></span>
+          <span><span class="quick-title">管理员管理</span><br><span class="quick-desc">账号的增删改查与角色分配</span></span>
+        </a>
+        {% endif %}
+        {% if is_super or 'role' in (perms or []) %}
+        <a href="/role" class="quick-item">
+          <span class="quick-icon soft-green" data-icon="role"></span>
+          <span><span class="quick-title">角色管理</span><br><span class="quick-desc">角色维护与权限授权</span></span>
+        </a>
+        {% endif %}
+        {% if is_super or 'access' in (perms or []) %}
+        <a href="/access" class="quick-item">
+          <span class="quick-icon soft-orange" data-icon="lock"></span>
+          <span><span class="quick-title">权限管理</span><br><span class="quick-desc">模块 / 菜单 / 操作三级权限</span></span>
+        </a>
+        {% endif %}
+        {% if is_super or 'focus' in (perms or []) %}
+        <a href="/focus" class="quick-item">
+          <span class="quick-icon soft-red" data-icon="image"></span>
+          <span><span class="quick-title">轮播图管理</span><br><span class="quick-desc">首页轮播图维护</span></span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

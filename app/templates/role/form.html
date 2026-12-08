@@ -1,0 +1,75 @@
+{% extends "layout/base.html" %}
+
+{% block title %}{{ '编辑角色' if is_edit else '增加角色' }} - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}角色管理 / {{ '编辑角色' if is_edit else '增加角色' }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">{{ '编辑角色' if is_edit else '增加角色' }}</div>
+      <div class="page-desc">带 <span class="text-danger">*</span> 为必填项</div>
+    </div>
+    <a href="/role" class="btn btn-default">返回列表</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      {% if error %}
+      <div class="alert alert-danger" style="display:flex;">
+        <span data-icon="alert"></span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form id="roleForm" method="post" action="{{ '/role/doEdit' if is_edit else '/role/doAdd' }}" novalidate>
+        {% if is_edit %}
+        <input type="hidden" name="id" value="{{ request.query_params.get('id') }}">
+        {% endif %}
+
+        <div class="form-grid">
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>角色名称</label>
+            <input type="text" class="form-control" name="title"
+                   value="{{ form.title if form else '' }}"
+                   placeholder="请输入角色名称（唯一）" maxlength="255"
+                   data-rule="required" data-error="请输入角色名称">
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>状态</label>
+            <select class="form-control" name="status">
+              <option value="1" {{ 'selected' if form and form.status == 1 }}>启用</option>
+              <option value="0" {{ 'selected' if form and form.status == 0 }}>禁用</option>
+            </select>
+            <div class="form-help">禁用后该角色下所有账号无法登录后台</div>
+          </div>
+
+          <div class="form-item full">
+            <label class="form-label">描述</label>
+            <textarea class="form-control" name="description" rows="3"
+                      placeholder="角色描述（选填）" maxlength="255">{{ form.description if form else '' }}</textarea>
+            <div class="form-help">不超过 255 字</div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn btn-default" onclick="location.href='/role'">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var form = document.getElementById('roleForm');
+    form.addEventListener('submit', function (e) {
+      AdminUI.bindClearError(form);
+      if (!AdminUI.validateForm(form)) e.preventDefault();
+    });
+  })();
+</script>
+{% endblock %}

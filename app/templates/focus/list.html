@@ -1,0 +1,130 @@
+{% extends "layout/base.html" %}
+
+{% block title %}轮播图列表 - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}轮播图管理 / 轮播图列表{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">轮播图列表</div>
+      <div class="page-desc">首页轮播图维护，支持图片上传、链接跳转与排序控制</div>
+    </div>
+    {% if is_super or 'focus/add' in (perms or []) %}
+    <a href="/focus/add" class="btn btn-primary" data-icon="plus">增加轮播图</a>
+    {% endif %}
+  </div>
+
+  <!-- 搜索工具栏 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="toolbar">
+        <form method="get" action="/focus" style="display:flex;gap:10px;">
+          <input type="text" class="form-control" name="keyword" value="{{ keyword }}" placeholder="轮播图标题">
+          <button type="submit" class="btn btn-primary" data-icon="search">搜索</button>
+          <a href="/focus" class="btn btn-default">重置</a>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据表格 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table" id="focusTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>标题</th>
+              <th>类型</th>
+              <th>图片</th>
+              <th>链接</th>
+              <th>排序</th>
+              <th>状态</th>
+              <th>添加时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in items %}
+            <tr>
+              <td>{{ f.id }}</td>
+              <td>{{ f.title }}</td>
+              <td>{{ f.focus_type_name }}</td>
+              <td>
+                {% if f.focus_img %}
+                <a href="{{ f.focus_img }}" target="_blank">
+                  <img src="{{ f.focus_img }}" alt="{{ f.title }}" style="width:64px;height:36px;object-fit:cover;border-radius:4px;border:1px solid var(--border,#e5e7eb);">
+                </a>
+                {% else %}
+                <span class="text-muted">无</span>
+                {% endif %}
+              </td>
+              <td class="text-muted" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ f.link }}">{{ f.link or '-' }}</td>
+              <td>{{ f.sort }}</td>
+              <td>
+                {% if f.status == 1 %}
+                <span class="badge badge-success">启用</span>
+                {% else %}
+                <span class="badge badge-danger">禁用</span>
+                {% endif %}
+              </td>
+              <td>{{ f.add_time | fmt_time }}</td>
+              <td>
+                <div class="cell-operate">
+                  {% if is_super or 'focus/edit' in (perms or []) %}
+                  <a href="/focus/edit?id={{ f.id }}" class="btn btn-sm btn-op-edit" data-icon="edit">编辑</a>
+                  {% endif %}
+                  {% if is_super or 'focus/delete' in (perms or []) %}
+                  <a href="javascript:;" class="btn btn-sm btn-op-danger" data-icon="trash"
+                     onclick="doDelete('{{ f.id }}', '{{ f.title }}')">删除</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="table-empty">暂无数据</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <!-- 分页 -->
+      <div class="pagination">
+        <span class="page-info">共 {{ pagination.total }} 条 / {{ pagination.pages }} 页</span>
+        {% if pagination.page > 1 %}
+        <a class="page-btn" href="/focus?page={{ pagination.page - 1 }}&keyword={{ keyword }}">上一页</a>
+        {% else %}
+        <button class="page-btn disabled" disabled>上一页</button>
+        {% endif %}
+        {% for p in range(1, pagination.pages + 1) %}
+          {% if p >= pagination.page - 2 and p <= pagination.page + 2 %}
+            {% if p == pagination.page %}
+            <button class="page-btn active" disabled>{{ p }}</button>
+            {% else %}
+            <a class="page-btn" href="/focus?page={{ p }}&keyword={{ keyword }}">{{ p }}</a>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {% if pagination.page < pagination.pages %}
+        <a class="page-btn" href="/focus?page={{ pagination.page + 1 }}&keyword={{ keyword }}">下一页</a>
+        {% else %}
+        <button class="page-btn disabled" disabled>下一页</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function doDelete(id, title) {
+    AdminUI.confirm('确定删除轮播图 <b>' + title + '</b> 吗？此操作不可恢复。', {
+      title: '删除确认',
+      icon: 'danger',
+      okText: '确认删除',
+      okClass: 'btn-danger',
+      onOk: function () { location.href = '/focus/delete?id=' + id; }
+    });
+  }
+</script>
+{% endblock %}

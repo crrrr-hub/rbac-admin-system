@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RBAC 权限管理系统 - 登录</title>
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+  <!-- ==================== 登录页（FR-001） ==================== -->
+  <div class="login-page">
+    <div class="login-card">
+
+      <!-- 品牌区 -->
+      <div class="login-brand">
+        <div class="brand-icon" data-icon="shield"></div>
+        <h1>RBAC 权限管理系统</h1>
+        <p>请使用管理员账号登录后台</p>
+      </div>
+
+      <!-- 错误提示（登录失败时显示） -->
+      {% if error %}
+      <div class="login-error show">
+        <span data-icon="alert"></span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <!-- 登录表单 -->
+      <form id="loginForm" method="post" action="/login" novalidate>
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>用户名</label>
+          <input type="text" class="form-control" id="username" name="username"
+                 value="{{ username }}" placeholder="请输入用户名" autocomplete="username"
+                 data-rule="required" data-error="请输入用户名">
+          <div class="form-error"></div>
+        </div>
+
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>密码</label>
+          <input type="password" class="form-control" id="password" name="password"
+                 placeholder="请输入密码" autocomplete="current-password"
+                 data-rule="required" data-error="请输入密码">
+          <div class="form-error"></div>
+        </div>
+
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>验证码</label>
+          <div class="captcha-box">
+            <input type="text" class="form-control" id="captcha" name="captcha"
+                   placeholder="请输入验证码" maxlength="4" autocomplete="off"
+                   data-rule="required" data-error="请输入验证码">
+            <img class="captcha-img" id="captchaImg" src="/captcha?t=0"
+                 title="点击刷新验证码" alt="验证码"
+                 style="display:block;object-fit:cover;">
+          </div>
+          <div class="form-error"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" style="height:40px;font-size:15px;">
+          登 录
+        </button>
+      </form>
+
+      <div class="login-footer">
+        预置账号：admin / 123456（超级管理员）
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/common.js"></script>
+  <script>
+    (function () {
+      // 点击验证码刷新（FR-001-F2 / AC-003）
+      var img = document.getElementById('captchaImg');
+      img.addEventListener('click', function () {
+        img.src = '/captcha?t=' + Date.now();
+      });
+      // 前端基础校验
+      var form = document.getElementById('loginForm');
+      form.addEventListener('submit', function (e) {
+        AdminUI.bindClearError(form);
+        if (!AdminUI.validateForm(form)) e.preventDefault();
+      });
+    })();
+  </script>
+</body>
+</html>

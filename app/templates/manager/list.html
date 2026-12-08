@@ -1,0 +1,123 @@
+{% extends "layout/base.html" %}
+
+{% block title %}管理员列表 - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}管理员管理 / 管理员列表{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">管理员列表</div>
+      <div class="page-desc">管理后台登录账号，支持搜索、添加、编辑、删除与角色分配</div>
+    </div>
+    {% if is_super or 'manager/add' in (perms or []) %}
+    <a href="/manager/add" class="btn btn-primary" data-icon="plus">增加管理员</a>
+    {% endif %}
+  </div>
+
+  <!-- 搜索工具栏（FR-003） -->
+  <div class="card">
+    <div class="card-body">
+      <div class="toolbar">
+        <form method="get" action="/manager" style="display:flex;gap:10px;">
+          <input type="text" class="form-control" name="keyword" value="{{ keyword }}" placeholder="用户名 / 手机号">
+          <button type="submit" class="btn btn-primary" data-icon="search">搜索</button>
+          <a href="/manager" class="btn btn-default">重置</a>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据表格 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table" id="managerTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>用户名</th>
+              <th>手机号</th>
+              <th>邮箱</th>
+              <th>所属角色</th>
+              <th>状态</th>
+              <th>添加时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in items %}
+            <tr>
+              <td>{{ m.id }}</td>
+              <td>
+                {{ m.username }}
+                {% if m.is_super %}<span class="badge badge-primary">超管</span>{% endif %}
+              </td>
+              <td>{{ m.mobile }}</td>
+              <td>{{ m.email }}</td>
+              <td>{{ m.role_name }}</td>
+              <td>
+                {% if m.status == 1 %}
+                <span class="badge badge-success">启用</span>
+                {% else %}
+                <span class="badge badge-danger">禁用</span>
+                {% endif %}
+              </td>
+              <td>{{ m.add_time | fmt_time }}</td>
+              <td>
+                <div class="cell-operate">
+                  {% if is_super or 'manager/edit' in (perms or []) %}
+                  <a href="/manager/edit?id={{ m.id }}" class="btn btn-sm btn-op-edit" data-icon="edit">编辑</a>
+                  {% endif %}
+                  {% if (is_super or 'manager/delete' in (perms or [])) and not m.is_super %}
+                  <a href="javascript:;" class="btn btn-sm btn-op-danger" data-icon="trash"
+                     onclick="doDelete('{{ m.id }}', '{{ m.username }}')">删除</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="table-empty">暂无数据</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <!-- 分页 -->
+      <div class="pagination">
+        <span class="page-info">共 {{ pagination.total }} 条 / {{ pagination.pages }} 页</span>
+        {% if pagination.page > 1 %}
+        <a class="page-btn" href="/manager?page={{ pagination.page - 1 }}&keyword={{ keyword }}">上一页</a>
+        {% else %}
+        <button class="page-btn disabled" disabled>上一页</button>
+        {% endif %}
+        {% for p in range(1, pagination.pages + 1) %}
+          {% if p >= pagination.page - 2 and p <= pagination.page + 2 %}
+            {% if p == pagination.page %}
+            <button class="page-btn active" disabled>{{ p }}</button>
+            {% else %}
+            <a class="page-btn" href="/manager?page={{ p }}&keyword={{ keyword }}">{{ p }}</a>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {% if pagination.page < pagination.pages %}
+        <a class="page-btn" href="/manager?page={{ pagination.page + 1 }}&keyword={{ keyword }}">下一页</a>
+        {% else %}
+        <button class="page-btn disabled" disabled>下一页</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function doDelete(id, username) {
+    AdminUI.confirm('确定删除管理员 <b>' + username + '</b> 吗？此操作不可恢复。', {
+      title: '删除确认',
+      icon: 'danger',
+      okText: '确认删除',
+      okClass: 'btn-danger',
+      onOk: function () { location.href = '/manager/delete?id=' + id; }
+    });
+  }
+</script>
+{% endblock %}

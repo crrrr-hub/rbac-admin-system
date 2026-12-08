@@ -1,0 +1,147 @@
+{% extends "layout/base.html" %}
+
+{% block title %}角色授权 - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}角色管理 / 角色列表 / 角色授权{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">角色授权：{{ role.title }}</div>
+      <div class="page-desc">勾选该角色可访问的权限，保存后生效（受影响用户下次登录按新权限）</div>
+    </div>
+    <a href="/role" class="btn btn-default">返回列表</a>
+  </div>
+
+  <!-- 超级管理员安全提示（AC-030） -->
+  {% if role.id == 9 %}
+  <div class="alert alert-warning" id="superAlert">
+    <span data-icon="alert"></span>
+    <span>该角色为「超级管理员」，修改其权限可能影响系统安全，请谨慎操作！</span>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-body">
+      <div class="flex-between mb-16">
+        <div class="toolbar">
+          <button type="button" class="btn btn-default btn-sm" id="btnExpandAll">全部展开</button>
+          <button type="button" class="btn btn-default btn-sm" id="btnCollapseAll">全部收起</button>
+          <button type="button" class="btn btn-default btn-sm" id="btnCheckAll">全选</button>
+          <button type="button" class="btn btn-default btn-sm" id="btnUncheckAll">取消全选</button>
+        </div>
+        <span class="text-secondary" id="checkedCount">已选 {{ checked_count }} 项</span>
+      </div>
+
+      <form id="authForm" method="post" action="/role/doAuth">
+        <input type="hidden" name="id" value="{{ role.id }}">
+        <!-- 权限树：模块(type=1) → 菜单(type=2) → 操作(type=3) -->
+        <div class="permission-tree">
+          <ul class="ptree-root">
+            {% for node in tree %}
+            {% set ns = namespace(children=node.children) %}
+            <li class="ptree-node">
+              <div class="ptree-row">
+                <label>
+                  <input type="checkbox" class="ptree-check" name="access_ids" value="{{ node.id }}"
+                         data-type="{{ node.type }}" {{ 'checked' if node.checked }}>
+                  <span>{{ node.name }}</span>
+                  <span class="ptree-type type-tag type-module">模块</span>
+                </label>
+              </div>
+              {% if node.children %}
+              <ul class="ptree-children">
+                {% for menu in node.children %}
+                <li class="ptree-node">
+                  <div class="ptree-row">
+                    <label>
+                      <input type="checkbox" class="ptree-check" name="access_ids" value="{{ menu.id }}"
+                             data-type="{{ menu.type }}" {{ 'checked' if menu.checked }}>
+                      <span>{{ menu.name }}</span>
+                      {% if menu.url %}<span class="text-secondary" style="font-size:12px;">/{{ menu.url }}</span>{% endif %}
+                      {% if menu.type == 2 %}<span class="ptree-type type-tag type-menu">菜单</span>{% else %}<span class="ptree-type type-tag type-action">操作</span>{% endif %}
+                    </label>
+                  </div>
+                  {% if menu.children %}
+                  <ul class="ptree-children">
+                    {% for act in menu.children %}
+                    <li class="ptree-node">
+                      <div class="ptree-row">
+                        <label>
+                          <input type="checkbox" class="ptree-check" name="access_ids" value="{{ act.id }}"
+                                 data-type="{{ act.type }}" {{ 'checked' if act.checked }}>
+                          <span>{{ act.name }}</span>
+                          <span class="text-secondary" style="font-size:12px;">/{{ act.url }}</span>
+                          <span class="ptree-type type-tag type-action">操作</span>
+                        </label>
+                      </div>
+                    </li>
+                    {% endfor %}
+                  </ul>
+                  {% endif %}
+                </li>
+                {% endfor %}
+              </ul>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="form-actions mt-8">
+          <button type="submit" class="btn btn-primary" data-icon="check">保存授权</button>
+          <button type="button" class="btn btn-default" onclick="location.href='/role'">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var tree = document.querySelector('.permission-tree');
+    var checks = tree.querySelectorAll('.ptree-check');
+    var countEl = document.getElementById('checkedCount');
+
+    function updateCount() {
+      var n = 0;
+      checks.forEach(function (c) { if (c.checked) n++; });
+      countEl.textContent = '已选 ' + n + ' 项';
+    }
+    checks.forEach(function (c) { c.addEventListener('change', updateCount); });
+
+    // 全选 / 取消全选
+    document.getElementById('btnCheckAll').addEventListener('click', function () {
+      checks.forEach(function (c) { c.checked = true; });
+      updateCount();
+    });
+    document.getElementById('btnUncheckAll').addEventListener('click', function () {
+      checks.forEach(function (c) { c.checked = false; });
+      updateCount();
+    });
+
+    // 展开 / 收起
+    function toggleAll(show) {
+      document.querySelectorAll('.ptree-children').forEach(function (ul) {
+        ul.style.display = show ? 'block' : 'none';
+      });
+    }
+    document.getElementById('btnExpandAll').addEventListener('click', function () { toggleAll(true); });
+    document.getElementById('btnCollapseAll').addEventListener('click', function () { toggleAll(false); });
+
+    // 勾选状态提示：保存确认（对 ID=9 超管角色二次确认）
+    document.getElementById('authForm').addEventListener('submit', function (e) {
+      var isSuper = {{ 1 if role.id == 9 else 0 }};
+      if (isSuper) {
+        e.preventDefault();
+        AdminUI.confirm('该角色为「超级管理员」，修改权限可能影响系统安全，确定保存吗？', {
+          title: '安全确认',
+          icon: 'warning',
+          okText: '确定保存',
+          onOk: function () { document.getElementById('authForm').submit(); }
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

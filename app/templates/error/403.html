@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>403 无权限 - RBAC 权限管理系统</title>
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+  <!-- ==================== 403 无权限页（NFR-A3） ==================== -->
+  <div class="error-page">
+    <div class="error-box">
+      <div class="error-code">403</div>
+      <div class="error-title">抱歉，您没有访问权限</div>
+      <div class="error-desc">
+        当前账号未被授权访问该功能，请联系管理员分配相应权限。<br>
+        <span class="text-secondary">如需帮助，可联系超级管理员调整您的角色授权。</span>
+      </div>
+      <div class="flex gap-12" style="justify-content:center;">
+        <a href="/" class="btn btn-primary">返回首页</a>
+        <a href="javascript:history.back();" class="btn btn-default">返回上一页</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/common.js"></script>
+</body>
+</html>

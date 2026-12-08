@@ -1,0 +1,184 @@
+{% extends "layout/base.html" %}
+
+{% block title %}{{ '编辑权限' if is_edit else '增加权限' }} - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}权限管理 / {{ '编辑权限' if is_edit else '增加权限' }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">{{ '编辑权限' if is_edit else '增加权限' }}</div>
+      <div class="page-desc">带 <span class="text-danger">*</span> 为必填项</div>
+    </div>
+    <a href="/access" class="btn btn-default">返回列表</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      {% if error %}
+      <div class="alert alert-danger" style="display:flex;">
+        <span data-icon="alert"></span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <!-- URL 修改影响提示（AC-039） -->
+      {% if is_edit and affected_roles %}
+      <div class="alert alert-warning" id="urlWarn" style="display:none;">
+        <span data-icon="alert"></span>
+        <span>修改 URL 将影响以下已授权角色：<b>{{ affected_roles | join('、') }}</b></span>
+      </div>
+      {% endif %}
+
+      <form id="accessForm" method="post" action="{{ '/access/doEdit' if is_edit else '/access/doAdd' }}" novalidate>
+        {% if is_edit %}
+        <input type="hidden" name="id" value="{{ request.query_params.get('id') }}">
+        {% endif %}
+
+        <div class="form-grid">
+          <!-- 类型 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>权限类型</label>
+            <select class="form-control" name="type" id="typeSelect">
+              <option value="1" {{ 'selected' if form.type == 1 }}>模块（一级菜单）</option>
+              <option value="2" {{ 'selected' if form.type == 2 }}>菜单（二级菜单）</option>
+              <option value="3" {{ 'selected' if form.type == 3 }}>操作（按钮/接口）</option>
+            </select>
+            <div class="form-help">模块挂载于顶级；菜单挂载于模块；操作挂载于菜单</div>
+          </div>
+
+          <!-- 上级模块 -->
+          <div class="form-item" id="moduleField">
+            <label class="form-label"><span class="required">*</span>上级模块</label>
+            <select class="form-control" name="module_id" id="moduleId">
+              <option value="0" {{ 'selected' if form.module_id == 0 }}>顶级（模块）</option>
+              {% for m in modules %}
+              <optgroup label="{{ m.module_name }}">
+                {% for menu in m.children %}
+                <option value="{{ menu.id }}" {{ 'selected' if form.module_id == menu.id }}>
+                  └ {{ menu.action_name }}
+                </option>
+                {% endfor %}
+              </optgroup>
+              {% endfor %}
+            </select>
+            <div class="form-help">type=1（模块）时强制为顶级</div>
+          </div>
+
+          <!-- 模块名称 -->
+          <div class="form-item" id="moduleNameField">
+            <label class="form-label"><span class="required">*</span>模块名称</label>
+            <input type="text" class="form-control" name="module_name"
+                   value="{{ form.module_name }}" placeholder="如：管理员管理" maxlength="255"
+                   data-rule="required" data-error="请输入模块名称">
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 权限名称 -->
+          <div class="form-item" id="actionNameField">
+            <label class="form-label"><span class="required">*</span>权限名称</label>
+            <input type="text" class="form-control" name="action_name"
+                   value="{{ form.action_name }}" placeholder="如：管理员列表" maxlength="255"
+                   data-rule="required" data-error="请输入权限名称">
+            <div class="form-error"></div>
+          </div>
+
+          <!-- URL -->
+          <div class="form-item">
+            <label class="form-label"><span class="required" id="urlRequired">*</span>URL</label>
+            <input type="text" class="form-control" name="url" id="urlInput"
+                   value="{{ form.url }}" placeholder="如：manager/doAdd（操作必填）" maxlength="255">
+            <div class="form-help">type=3 操作类型必填；type=2 菜单建议填写用于跳转</div>
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 排序 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>排序</label>
+            <input type="number" class="form-control" name="sort"
+                   value="{{ form.sort }}" min="0" data-rule="required|integer" data-error="请输入排序">
+            <div class="form-help">数字越小越靠前，默认 100</div>
+            <div class="form-error"></div>
+          </div>
+
+          <!-- 描述 -->
+          <div class="form-item full">
+            <label class="form-label">描述</label>
+            <textarea class="form-control" name="description" rows="2" maxlength="255"
+                      placeholder="权限描述（选填）">{{ form.description }}</textarea>
+          </div>
+
+          <!-- 状态 -->
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>状态</label>
+            <select class="form-control" name="status">
+              <option value="1" {{ 'selected' if form.status == 1 }}>启用</option>
+              <option value="0" {{ 'selected' if form.status == 0 }}>禁用</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn btn-default" onclick="location.href='/access'">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var typeSelect = document.getElementById('typeSelect');
+    var moduleField = document.getElementById('moduleField');
+    var moduleNameField = document.getElementById('moduleNameField');
+    var actionNameField = document.getElementById('actionNameField');
+    var urlInput = document.getElementById('urlInput');
+    var urlWarn = document.getElementById('urlWarn');
+    var originalUrl = '{{ form.url | default("", true) }}';
+
+    function syncFields() {
+      var t = parseInt(typeSelect.value, 10);
+      // 模块：显示模块名称，隐藏权限名称/上级模块
+      moduleField.style.display = t === 1 ? 'none' : 'block';
+      moduleNameField.style.display = t === 1 ? 'block' : 'none';
+      actionNameField.style.display = t === 1 ? 'none' : 'block';
+      // URL 必填标记
+      var urlLabel = document.querySelector('label[for="urlInput"] .required');
+      if (t === 3) {
+        if (urlLabel) urlLabel.style.visibility = 'visible';
+        urlInput.setAttribute('data-rule', 'required');
+        urlInput.setAttribute('data-error', '操作类型必须填写 URL');
+      } else {
+        if (urlLabel) urlLabel.style.visibility = 'hidden';
+        urlInput.removeAttribute('data-rule');
+        urlInput.removeAttribute('data-error');
+      }
+      // URL 修改影响提示
+      if (urlWarn && originalUrl && urlInput.value !== originalUrl) {
+        urlWarn.style.display = 'flex';
+      } else if (urlWarn) {
+        urlWarn.style.display = 'none';
+      }
+    }
+    typeSelect.addEventListener('change', syncFields);
+    urlInput.addEventListener('input', syncFields);
+    syncFields();
+
+    var form = document.getElementById('accessForm');
+    form.addEventListener('submit', function (e) {
+      AdminUI.bindClearError(form);
+      if (!AdminUI.validateForm(form)) { e.preventDefault(); return; }
+      if (urlWarn && urlWarn.style.display !== 'none') {
+        e.preventDefault();
+        AdminUI.confirm('修改 URL 将影响所有已授权角色的路由校验，确定继续保存吗？', {
+          title: 'URL 变更提示',
+          icon: 'warning',
+          okText: '确定保存',
+          onOk: function () { form.submit(); }
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

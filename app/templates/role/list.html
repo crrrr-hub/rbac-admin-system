@@ -1,0 +1,124 @@
+{% extends "layout/base.html" %}
+
+{% block title %}角色列表 - RBAC 权限管理系统{% endblock %}
+{% block breadcrumb %}角色管理 / 角色列表{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div class="page-title">角色列表</div>
+      <div class="page-desc">管理角色并分配权限，角色状态影响其下所有账号登录</div>
+    </div>
+    {% if is_super or 'role/add' in (perms or []) %}
+    <a href="/role/add" class="btn btn-primary" data-icon="plus">增加角色</a>
+    {% endif %}
+  </div>
+
+  <!-- 搜索工具栏 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="toolbar">
+        <form method="get" action="/role" style="display:flex;gap:10px;">
+          <input type="text" class="form-control" name="keyword" value="{{ keyword }}" placeholder="角色名称">
+          <button type="submit" class="btn btn-primary" data-icon="search">搜索</button>
+          <a href="/role" class="btn btn-default">重置</a>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据表格 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>名称</th>
+              <th>描述</th>
+              <th>用户数</th>
+              <th>状态</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in items %}
+            <tr>
+              <td>{{ r.id }}</td>
+              <td>
+                {{ r.title }}
+                {% if r.id == 9 %}<span class="badge badge-warning">超管角色</span>{% endif %}
+              </td>
+              <td>{{ r.description }}</td>
+              <td>{{ r.user_count }}</td>
+              <td>
+                {% if r.status == 1 %}
+                <span class="badge badge-success">启用</span>
+                {% else %}
+                <span class="badge badge-danger">禁用</span>
+                {% endif %}
+              </td>
+              <td>{{ r.add_time | fmt_time }}</td>
+              <td>
+                <div class="cell-operate">
+                  {% if is_super or 'role/edit' in (perms or []) %}
+                  <a href="/role/edit?id={{ r.id }}" class="btn btn-sm btn-op-edit" data-icon="edit">编辑</a>
+                  {% endif %}
+                  {% if is_super or 'role/auth' in (perms or []) %}
+                  <a href="/role/auth?id={{ r.id }}" class="btn btn-sm btn-op-warning" data-icon="key">设置权限</a>
+                  {% endif %}
+                  {% if is_super or 'role/delete' in (perms or []) %}
+                  <a href="javascript:;" class="btn btn-sm btn-op-danger" data-icon="trash"
+                     onclick="doDelete('{{ r.id }}', '{{ r.title }}')">删除</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="table-empty">暂无数据</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <!-- 分页 -->
+      <div class="pagination">
+        <span class="page-info">共 {{ pagination.total }} 条 / {{ pagination.pages }} 页</span>
+        {% if pagination.page > 1 %}
+        <a class="page-btn" href="/role?page={{ pagination.page - 1 }}&keyword={{ keyword }}">上一页</a>
+        {% else %}
+        <button class="page-btn disabled" disabled>上一页</button>
+        {% endif %}
+        {% for p in range(1, pagination.pages + 1) %}
+          {% if p >= pagination.page - 2 and p <= pagination.page + 2 %}
+            {% if p == pagination.page %}
+            <button class="page-btn active" disabled>{{ p }}</button>
+            {% else %}
+            <a class="page-btn" href="/role?page={{ p }}&keyword={{ keyword }}">{{ p }}</a>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {% if pagination.page < pagination.pages %}
+        <a class="page-btn" href="/role?page={{ pagination.page + 1 }}&keyword={{ keyword }}">下一页</a>
+        {% else %}
+        <button class="page-btn disabled" disabled>下一页</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function doDelete(id, title) {
+    AdminUI.confirm('确定删除角色 <b>' + title + '</b> 吗？若该角色下存在用户将无法删除。', {
+      title: '删除确认',
+      icon: 'danger',
+      okText: '确认删除',
+      okClass: 'btn-danger',
+      onOk: function () { location.href = '/role/delete?id=' + id; }
+    });
+  }
+</script>
+{% endblock %}
